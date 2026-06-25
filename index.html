@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NRN Monthly Social Media Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --green:#233a2c;--green2:#2f4d3a;--green4:#2d6a4f;--green-bg:#e6f1ea;
+ --gold:#c8a96e;--gold2:#e8c98e;--gold-bg:#f5ecd8;
+ --cream:#f6f2ea;--cream2:#ece5d8;--cream3:#e0d8c8;--white:#fff;
+ --red:#9b2226;--red-bg:#f7e3e3;--amber:#7f5000;--amber-bg:#fff0cc;
+ --text:#241c12;--text2:#4f4534;--text3:#8a8170;
+ --radius:13px;--shadow:0 4px 22px rgba(35,40,30,.10);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); -webkit-font-smoothing:antialiased; }
+.num,.mono{font-family:'DM Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ══ SETUP ══ */
+#setup-screen {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 24px;
+  background: linear-gradient(160deg, var(--green) 0%, var(--green2) 100%);
+}
+.setup-logo { color: #fff; text-align: center; margin-bottom: 36px; }
+.setup-logo .nrn { font-family:'DM Serif Display',serif; font-size: 34px; letter-spacing: 0.04em; }
+.setup-logo .sub { font-family:'DM Mono',monospace; font-size: 12px; color: var(--gold2); letter-spacing: 0.2em; text-transform: uppercase; margin-top: 6px; }
+
+.setup-card {
+  background: var(--white); border-radius: 18px; padding: 34px 38px;
+  width: 100%; max-width: 540px; box-shadow: 0 20px 55px rgba(0,0,0,0.25);
+}
+.setup-card h2 { font-family:'DM Serif Display',serif; font-size: 22px; font-weight: 400; color: var(--green); margin-bottom: 4px; }
+.setup-card .desc { font-size: 13px; color: var(--text3); margin-bottom: 22px; line-height: 1.5; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label { font-size: 11px; font-weight: 700; color: var(--text2); }
+.form-group select, .form-group input {
+  border: 1.5px solid var(--cream2); border-radius: 10px; padding: 11px 13px;
+  font-size: 14px; color: var(--text); background: var(--cream); outline: none; transition: border-color 0.2s; font-family: inherit;
+}
+.form-group select:focus, .form-group input:focus { border-color: var(--green4); background: #fff; }
+
+.divider { border: none; border-top: 1px solid var(--cream2); margin: 18px 0; }
+
+/* ── Brand KPI inputs ── */
+.brand-kpi-section {
+  background: var(--gold-bg); border: 1.5px solid var(--gold); border-radius: 12px;
+  padding: 16px 18px; margin-bottom: 14px;
+}
+.brand-kpi-section h3 {
+  font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--amber); margin-bottom: 14px;
+}
+.kpi-input-item { margin-bottom: 12px; }
+.kpi-input-item:last-child { margin-bottom: 0; }
+.kpi-input-item label { font-size: 11px; font-weight: 700; color: var(--text2); display: block; margin-bottom: 4px; }
+.kpi-input-item input, .kpi-input-item textarea {
+  width: 100%; border: 1.5px solid var(--gold); border-radius: 8px; padding: 10px 12px;
+  font-size: 13px; background: #fff; outline: none; font-family: inherit; color: var(--text);
+}
+.kpi-input-item input:focus { border-color: var(--green4); }
+.kpi-input-hint {
+  font-size: 11px; color: var(--text3); margin-top: 3px;
+  display: flex; align-items: flex-start; gap: 5px; line-height: 1.4;
+}
+.kpi-input-hint strong { color: var(--amber); }
+
+/* Stories upload zone */
+.stories-zone {
+  border: 2px dashed var(--green-bg); border-radius: 12px; padding: 16px;
+  text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 14px;
+  background: var(--green-bg);
+}
+.stories-zone:hover, .stories-zone.drag { border-color: var(--green4); background: #d8ebdf; }
+.stories-zone .icon { font-size: 22px; margin-bottom: 4px; }
+.stories-zone p { font-size: 12px; color: var(--text3); }
+.stories-zone strong { color: var(--green4); }
+.stories-auto-badge {
+  display: inline-block; background: var(--green-bg); color: var(--green4);
+  font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 100px;
+  text-transform: uppercase; margin-left: 6px;
+}
+
+/* Upload file Meta */
+.upload-zone {
+  border: 2px dashed var(--cream3); border-radius: 12px; padding: 24px;
+  text-align: center; cursor: pointer; transition: all 0.2s; margin-bottom: 16px;
+  background: var(--cream);
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--gold); background: var(--gold-bg); }
+.upload-zone .icon { font-size: 28px; margin-bottom: 6px; }
+.upload-zone p { font-size: 12px; color: var(--text3); }
+.upload-zone strong { color: var(--text); }
+
+.submit-btn {
+  width: 100%; background: var(--gold); color: #3a2a10; border: none;
+  padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: background 0.2s; display: none;
+}
+.submit-btn:hover { background: var(--gold2); }
+.submit-btn.visible { display: block; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--green); color: #fff; padding: 14px 24px;
+  border-radius: 12px; font-size: 14px; font-weight: 600;
+  z-index: 9999; transition: transform 0.3s, opacity 0.3s;
+  opacity: 0; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.success { background: var(--green4); }
+.toast.error   { background: var(--red); }
+
+/* ══ REPORT ══ */
+#report { display: none; }
+.action-bar {
+  background: var(--white); border-bottom: 1px solid var(--cream2);
+  padding: 10px 24px; display: flex; justify-content: flex-end;
+  gap: 10px; position: sticky; top: 0; z-index: 99;
+}
+.action-bar button {
+  border: none; padding: 9px 20px; border-radius: 9px;
+  font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.btn-reset   { background: var(--cream); color: var(--text2); border:1.5px solid var(--cream3); }
+.btn-submit  { background: var(--green); color: #fff; }
+.btn-pdf     { background: var(--gold); color: #3a2a10; }
+.btn-reset:hover  { border-color: var(--green4); color: var(--green); }
+.btn-submit:hover { background: var(--green2); }
+.btn-pdf:hover    { background: var(--gold2); }
+.btn-submit:disabled { background: var(--text3); cursor: not-allowed; opacity: 1; }
+
+.report-body { max-width: 860px; margin: 0 auto; padding: 32px 24px 60px; }
+
+/* Report header */
+.report-header {
+  background: var(--green); border-radius: 16px; padding: 28px 32px;
+  margin-bottom: 24px; display: flex; justify-content: space-between;
+  align-items: flex-end; flex-wrap: wrap; gap: 16px; position:relative; overflow:hidden;
+}
+.report-header::before{content:'';position:absolute;top:-70px;right:-30px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(200,169,110,.18),transparent 70%)}
+.rh-left, .rh-right { position:relative; }
+.rh-left .rh-brand { font-family:'DM Mono',monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; }
+.rh-left h1 { font-family:'DM Serif Display',serif; font-size: 24px; font-weight: 400; color: #fff; letter-spacing: 0.02em; }
+.rh-right { text-align: right; }
+.rh-right .rh-period { font-size: 12px; color: rgba(255,255,255,0.6); }
+.rh-right .rh-month  { font-family:'DM Serif Display',serif; font-size: 19px; color: var(--gold2); margin-top: 2px; }
+
+/* Section cards */
+.section-card {
+  background: var(--white); border-radius: var(--radius); padding: 24px 28px;
+  margin-bottom: 20px; box-shadow: var(--shadow);
+}
+.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.section-num {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: #fff;
+  font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.section-title { font-family:'DM Serif Display',serif; font-size: 18px; font-weight: 400; color: var(--green); }
+.section-sub   { font-size: 12px; color: var(--text3); margin-top: 1px; }
+
+/* Metrics */
+.metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.metric-box { border: 1.5px solid var(--cream2); border-radius: 10px; padding: 14px 16px; }
+.metric-box.highlight { border-color: var(--gold); background: var(--gold-bg); }
+.metric-box .m-label { font-family:'DM Mono',monospace; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green4); margin-bottom: 6px; }
+.metric-box .m-value { font-family:'DM Serif Display',serif; font-size: 27px; color: var(--green); }
+.metric-box .m-note  { font-size: 10px; color: var(--amber); margin-top: 4px; }
+.metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.metric-mini { border: 1px solid var(--cream2); border-radius: 8px; padding: 10px 12px; }
+.metric-mini .ml { font-family:'DM Mono',monospace; font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; }
+.metric-mini .mv { font-family:'DM Serif Display',serif; font-size: 19px; color: var(--green); margin-top: 2px; }
+
+/* Brand KPI section (1.5) */
+.brand-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bkpi-item { border: 1.5px solid var(--cream2); border-radius: 10px; padding: 14px 16px; }
+.bkpi-item.manual { border-color: var(--gold); background: var(--gold-bg); }
+.bkpi-item.auto   { border-color: var(--green-bg); background: var(--green-bg); }
+.bkpi-label { font-family:'DM Mono',monospace; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 6px; }
+.bkpi-value { font-family:'DM Serif Display',serif; font-size: 25px; color: var(--green); }
+.bkpi-value.empty { font-size: 13px; color: var(--amber); font-weight: 600; font-family:'DM Sans'; }
+.bkpi-tag {
+  display: inline-block; padding: 2px 7px; border-radius: 100px;
+  font-size: 9px; font-weight: 800; text-transform: uppercase; margin-top: 4px;
+}
+.bkpi-tag.auto   { background: var(--green-bg); color: var(--green4); }
+.bkpi-tag.manual { background: var(--gold-bg); color: var(--amber); }
+
+/* Top 3 Posts */
+.top-post { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 10px; border: 1.5px solid var(--cream2); margin-bottom: 12px; }
+.top-post:last-child { margin-bottom: 0; }
+.top-post.rank1 { border-color: var(--gold); background: var(--gold-bg); }
+.post-rank { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; background: var(--cream2); color: var(--text2); font-family:'DM Serif Display',serif; }
+.post-rank.r1 { background: var(--gold); color: #3a2a10; }
+.post-rank.r2 { background: var(--cream3); color: var(--text2); }
+.post-rank.r3 { background: var(--gold-bg); color: var(--amber); }
+.post-info { flex: 1; min-width: 0; }
+.post-desc { font-size: 14px; font-weight: 700; margin-bottom: 4px; line-height: 1.4; }
+.post-desc a { color: var(--text); text-decoration: none; }
+.post-desc a:hover { color: var(--green4); }
+.post-meta { font-size: 11px; color: var(--text3); }
+.post-stats { display: flex; gap: 16px; flex-shrink: 0; text-align: right; }
+.post-stat .ps-val { font-family:'DM Serif Display',serif; font-size: 17px; color: var(--green); }
+.post-stat .ps-lbl { font-family:'DM Mono',monospace; font-size: 10px; color: var(--text3); text-transform: uppercase; font-weight: 500; }
+.post-stat.er .ps-val { color: var(--gold); font-size: 19px; }
+.type-tag { display: inline-block; padding: 2px 8px; border-radius: 100px; font-size: 10px; font-weight: 800; text-transform: uppercase; background: var(--green-bg); color: var(--green4); margin-right: 6px; }
+.type-tag.image { background: var(--green-bg); color: var(--green4); }
+.type-tag.reel  { background: var(--gold-bg); color: var(--amber); }
+
+/* Essay */
+.essay-block { margin-bottom: 24px; }
+.essay-block:last-child { margin-bottom: 0; }
+.essay-q { font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+.essay-hint { font-size: 12px; color: var(--text3); margin-bottom: 10px; line-height: 1.5; }
+.essay-textarea { width: 100%; min-height: 120px; border: 1.5px solid var(--cream2); border-radius: 10px; padding: 14px; font-size: 14px; font-family: inherit; resize: vertical; outline: none; line-height: 1.6; transition: border-color 0.2s; background: var(--cream); }
+.essay-textarea:focus { border-color: var(--green4); background:#fff; }
+.essay-textarea::placeholder { color: var(--text3); font-style: italic; }
+.essay-divider { border: none; border-top: 1px solid var(--cream2); margin: 20px 0; }
+
+/* MoM Comparison (Section 4) */
+.mom-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mom-table th {
+  background: var(--cream); font-family:'DM Mono',monospace; font-size: 10px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text3); padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--cream2);
+}
+.mom-table td { padding: 11px 14px; border-bottom: 1px solid var(--cream2); }
+.mom-table tr:last-child td { border-bottom: none; }
+.mom-table .mom-name { font-weight: 700; color: var(--text2); }
+.mom-table .mom-num  { font-family:'DM Mono',monospace; font-weight: 600; font-size: 14px; text-align: right; }
+.mom-table .mom-delta { text-align: center; font-weight: 700; }
+.mom-table .mom-delta.up   { color: var(--green4); }
+.mom-table .mom-delta.down { color: var(--red); }
+.mom-table .mom-delta.same { color: var(--text3); }
+.mom-loading {
+  text-align: center; padding: 28px; color: var(--text3); font-size: 14px;
+}
+.mom-loading .spin { display: inline-block; animation: spin 1s linear infinite; margin-right: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.mom-notice {
+  background: var(--green-bg); border: 1px solid #c2ddcb; border-radius: 8px;
+  padding: 14px 16px; font-size: 13px; color: var(--green2); margin-top: 12px;
+}
+
+/* Approval */
+.approval-card { background: var(--gold-bg); border: 1.5px solid var(--gold); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 20px; }
+.approval-label { font-family:'DM Mono',monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.approval-title { font-family:'DM Serif Display',serif; font-size: 17px; font-weight: 400; color: var(--green); margin-bottom: 20px; }
+.approval-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.approval-group label { font-size: 11px; font-weight: 700; color: var(--text2); display: block; margin-bottom: 6px; }
+.approval-group input { width: 100%; border: 1.5px solid var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; background: #fff; outline: none; font-family: inherit; }
+.approval-group input:focus { border-color: var(--green4); }
+
+/* Print */
+@media print {
+  body { background: #fff; }
+  .action-bar { display: none !important; }
+  #setup-screen { display: none !important; }
+  #report { display: block !important; }
+  .report-body { padding: 0; max-width: 100%; }
+  .report-header { border-radius: 0; }
+  .section-card { box-shadow: none; border: 1px solid #E5E7EB; break-inside: avoid; }
+  .approval-card { break-inside: avoid; }
+  .top-post { break-inside: avoid; }
+  .essay-textarea { border: 1px solid #E5E7EB; min-height: 80px; resize: none; }
+  .mom-notice { display: none; }
+}
+
+@media (max-width: 600px) {
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+  .metric-row   { grid-template-columns: repeat(2, 1fr); }
+  .brand-kpi-grid { grid-template-columns: 1fr; }
+  .post-stats   { flex-direction: column; gap: 8px; }
+  .approval-row { grid-template-columns: 1fr; }
+  .form-row     { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div id="setup-screen">
+  <div class="setup-logo">
+    <div class="nrn">PT. NRN</div>
+    <div class="sub">Monthly Social Media Report</div>
+  </div>
+
+  <div class="setup-card">
+    <h2>Buat Laporan Bulanan</h2>
+    <p class="desc">Pilih brand → isi KPI tambahan → upload file Meta CSV/XLSX → generate laporan.</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Brand</label>
+        <select id="sel-brand" onchange="onBrandChange()">
+          <option value="">— Pilih Brand —</option>
+          <option value="Revolt Industry">Revolt Industry</option>
+          <option value="Radja Leather">Radja Leather</option>
+          <option value="Rove Gifts">Rove Gifts</option>
+          <option value="Winddam ID">Winddam ID</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Bulan Laporan</label>
+        <input type="month" id="sel-month" onchange="checkReady()">
+      </div>
+    </div>
+    <div class="form-row" style="grid-template-columns:1fr;">
+      <div class="form-group">
+        <label>Nama PIC (Pelapor)</label>
+        <input type="text" id="sel-pic" placeholder="Nama kamu / tim brand">
+      </div>
+    </div>
+
+    <!-- KPI manual brand-specific -->
+    <div id="brand-kpi-inputs" style="display:none;">
+      <hr class="divider">
+
+      <!-- Input KPI -->
+      <div class="brand-kpi-section">
+        <h3>📊 KPI Tambahan — <span id="brand-kpi-label"></span></h3>
+        <p style="font-size:11px;color:#92400E;margin-bottom:12px;line-height:1.5;">
+          ⚠️ Masukkan <strong>angka absolut</strong> (bukan persentase naik/turunnya).<br>
+          Contoh: Meta menampilkan "Reach: 12.4K (+8%)" → ketik <strong>12400</strong>, bukan 8.
+        </p>
+        <div id="kpi-fields-container"></div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Upload Feed -->
+    <div class="upload-zone" id="drop-zone">
+      <div class="icon">📂</div>
+      <p><strong>Upload File Feed Meta</strong> <span style="color:#C0392B;font-weight:800;">*Wajib</span><br>Drag &amp; drop atau klik untuk pilih file<br><small>.csv atau .xlsx — Feed/Post data dari Meta Business Suite</small></p>
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls" style="display:none">
+    </div>
+    <div id="file-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
+
+    <!-- Upload Stories -->
+    <div class="stories-zone" id="stories-zone">
+      <div class="icon">📖</div>
+      <p><strong>Upload File Stories Meta</strong> <small style="color:#6B7280;">(Opsional)</small><br>
+        <small>CSV/XLSX Stories dari Meta Business Suite — Story ER% akan dihitung otomatis</small></p>
+      <input type="file" id="stories-input" accept=".csv,.xlsx,.xls" style="display:none">
+    </div>
+    <div id="stories-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
+
+    <button class="submit-btn" id="submit-btn" onclick="generateReport()">Buat Laporan →</button>
+  </div>
+</div>
+
+<!-- ══ REPORT ══ -->
+<div id="report">
+  <div class="action-bar">
+    <button class="btn-reset" onclick="resetApp()">← Buat Laporan Baru</button>
+    <button class="btn-submit" id="btn-submit-sheets" onclick="submitToSheets()">↑ Submit ke Google Sheets</button>
+    <button class="btn-pdf" onclick="window.print()">↓ Simpan PDF</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <div class="report-body">
+
+    <!-- Header -->
+    <div class="report-header">
+      <div class="rh-left">
+        <div class="rh-brand">PT. NRN — Monthly Social Media Report</div>
+        <h1 id="rh-brand-name">—</h1>
+      </div>
+      <div class="rh-right">
+        <div class="rh-period" id="rh-period">—</div>
+        <div class="rh-month"  id="rh-month">—</div>
+      </div>
+    </div>
+
+    <!-- SECTION 1: OVERVIEW META -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-num">1</div>
+        <div>
+          <div class="section-title">Overview Kinerja Akun</div>
+          <div class="section-sub">Data otomatis dari file Meta Business Suite</div>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="m-label">Total Post</div><div class="m-value" id="m-posts">—</div></div>
+        <div class="metric-box"><div class="m-label">Total Views</div><div class="m-value" id="m-views">—</div></div>
+        <div class="metric-box"><div class="m-label">Total Reach</div><div class="m-value" id="m-reach">—</div></div>
+        <div class="metric-box highlight">
+          <div class="m-label">Avg Engagement Rate</div>
+          <div class="m-value" id="m-er">—</div>
+          <div class="m-note">(likes+comments+saves) / reach × 100</div>
+        </div>
+        <div class="metric-box"><div class="m-label">Total Likes</div><div class="m-value" id="m-likes">—</div></div>
+        <div class="metric-box"><div class="m-label">New Follows</div><div class="m-value" id="m-follows">—</div></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-mini"><div class="ml">Comments</div><div class="mv" id="m-comments">—</div></div>
+        <div class="metric-mini"><div class="ml">Shares</div><div class="mv" id="m-shares">—</div></div>
+        <div class="metric-mini"><div class="ml">Saves</div><div class="mv" id="m-saves">—</div></div>
+        <div class="metric-mini"><div class="ml">Periode Data</div><div class="mv" id="m-period" style="font-size:12px;font-weight:700;margin-top:4px;">—</div></div>
+      </div>
+    </div>
+
+    <!-- SECTION 1.5: BRAND KPI -->
+    <div class="section-card" id="section-brand-kpi" style="display:none;">
+      <div class="section-header">
+        <div class="section-num" style="background:#92400E;font-size:11px;">★</div>
+        <div>
+          <div class="section-title" id="brand-kpi-report-title">KPI Tambahan Brand</div>
+          <div class="section-sub">Metrik spesifik per brand — kombinasi Meta + input manual</div>
+        </div>
+      </div>
+      <div class="brand-kpi-grid" id="brand-kpi-display"></div>
+    </div>
+
+    <!-- SECTION 2: TOP 3 -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-num">2</div>
+        <div>
+          <div class="section-title" id="top3-title">Top 3 Konten Bulan Ini</div>
+          <div class="section-sub" id="top3-sub">Post dengan engagement rate tertinggi</div>
+        </div>
+      </div>
+      <div id="top3-container"></div>
+    </div>
+
+    <!-- SECTION 3: ESSAY -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-num">3</div>
+        <div>
+          <div class="section-title">Refleksi &amp; Rencana</div>
+          <div class="section-sub">Diisi oleh tim brand</div>
+        </div>
+      </div>
+      <div class="essay-block">
+        <div class="essay-q">🧪 Hipotesis yang dicoba bulan ini — apa hasilnya?</div>
+        <div class="essay-hint">Apa yang kamu coba secara sadar? Berhasil atau tidak? Apa yang dipelajari?</div>
+        <textarea class="essay-textarea" id="essay-1" placeholder="Contoh: Coba posting konten BTS 2x seminggu. Hasil: ER naik 15%..."></textarea>
+      </div>
+      <hr class="essay-divider">
+      <div class="essay-block">
+        <div class="essay-q">→ Apa yang akan diubah bulan depan berdasarkan data ini?</div>
+        <div class="essay-hint">Keputusan konkret. "Akan posting lebih banyak" terlalu vague — "Reel BTS 3x seminggu" lebih konkret.</div>
+        <textarea class="essay-textarea" id="essay-2" placeholder="Contoh: 1) Tingkatkan Reel BTS 3x/minggu. 2) Stop static product underperform..."></textarea>
+      </div>
+    </div>
+
+    <!-- SECTION 4: MoM COMPARISON FOR BRAND -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-num" style="background:#1a73e8;">↗</div>
+        <div>
+          <div class="section-title">Perbandingan vs Bulan Lalu</div>
+          <div class="section-sub" id="mom-subtitle">Membandingkan data bulan ini dengan bulan sebelumnya</div>
+        </div>
+      </div>
+      <div id="mom-content">
+        <div class="mom-loading"><span class="spin">⏳</span> Memuat data bulan lalu...</div>
+      </div>
+    </div>
+
+    <!-- APPROVAL -->
+    <div class="approval-card">
+      <div class="approval-label">PENGESAHAN DIREKTUR</div>
+      <div class="approval-title">Laporan ini disahkan oleh:</div>
+      <div class="approval-row">
+        <div class="approval-group">
+          <label>Nama Direktur</label>
+          <input type="text" id="appr-name" value="Onny" placeholder="Nama direktur">
+        </div>
+        <div class="approval-group">
+          <label>Tanggal Approval</label>
+          <input type="date" id="appr-date">
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .report-body -->
+</div><!-- #report -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyxK1M5xtaXSUO2_J5wbVPsc5QYsEIuIxrFCpFttce-KvSuTV7rkb9NSRxye5cIS2QX/exec';
+
+// ══════════════════════════════════════════════════════════
+//  BRAND KPI DEFINITIONS
+// ══════════════════════════════════════════════════════════
+const BRAND_KPIS = {
+  'Revolt Industry': {
+    top3Label: '🏆 Top Brand-Building Posts',
+    top3Sub:   'Post dengan engagement & community signals terbaik',
+    inputs: [
+      { id: 'kpi_story_er',  label: 'Story Engagement Rate',   type: 'number', step: '0.01',
+        hint: 'Upload file Stories di atas untuk <strong>otomatis</strong>, atau isi manual dari Meta Insights → Stories. <strong>Angka %, contoh: 4.1</strong>' },
+      { id: 'kpi_dm_conv',   label: 'DM Conversations (Meaningful)', type: 'number',
+        hint: 'Jumlah DM yang ada respons/intent nyata. <strong>Angka absolut, bukan %.</strong>' },
+      { id: 'kpi_community', label: 'Community Signals (Mention + Repost Organik)', type: 'number',
+        hint: 'Total mention + repost organik bulan ini. <strong>Angka absolut.</strong>' },
+    ],
+    dashboard: [
+      { label: 'Reach Total',                    source: 'meta',   metaKey: 'reach' },
+      { label: 'Follower Growth',                source: 'meta',   metaKey: 'follows' },
+      { label: 'Story Engagement Rate',          source: 'manual', inputId: 'kpi_story_er', fmt: 'percent' },
+      { label: 'DM Conversations (Meaningful)',  source: 'manual', inputId: 'kpi_dm_conv' },
+      { label: 'Community Signals',              source: 'manual', inputId: 'kpi_community' },
+      { label: 'Avg Engagement Rate',            source: 'meta',   metaKey: 'avgER', fmt: 'percent' },
+    ],
+    momKeys: ['reach','follows','avgER','saves'],
+  },
+  'Radja Leather': {
+    top3Label: '🏆 Top 3 Posts — Engagement Rate Tertinggi',
+    top3Sub:   'Konten terbaik berdasarkan ER',
+    inputs: [
+      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
+        hint: 'Meta Business Suite → Insights → Account → Profile Visits. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_dm_inquiry',     label: 'Inquiry via DM', type: 'number',
+        hint: 'Jumlah DM masuk yang terkait produk/order. <strong>Angka absolut, bukan %.</strong>' },
+    ],
+    dashboard: [
+      { label: 'Reach Total',     source: 'meta',   metaKey: 'reach' },
+      { label: 'Profile Visits',  source: 'manual', inputId: 'kpi_profile_visits' },
+      { label: 'Follower Growth', source: 'meta',   metaKey: 'follows' },
+      { label: 'Inquiry via DM',  source: 'manual', inputId: 'kpi_dm_inquiry' },
+      { label: 'Engagement Rate', source: 'meta',   metaKey: 'avgER', fmt: 'percent' },
+      { label: 'Total Saves',     source: 'meta',   metaKey: 'saves' },
+    ],
+    momKeys: ['reach','follows','avgER','saves'],
+  },
+  'Rove Gifts': {
+    top3Label: '🏆 Top 3 Posts — Saves & Inquiries',
+    top3Sub:   'Post dengan saves & potensi konversi tertinggi',
+    inputs: [
+      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
+        hint: 'Meta Insights → Profile Activity. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_dm_inquiry',     label: 'DM Inquiries', type: 'number',
+        hint: 'DM masuk terkait produk/pesanan. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_link_clicks',    label: 'Link Clicks (Bio)', type: 'number',
+        hint: 'Meta Insights → Bio Link. Atau dari Linktree/analytics bio. <strong>Angka absolut, bukan %.</strong>' },
+    ],
+    dashboard: [
+      { label: 'Reach Total',       source: 'meta',   metaKey: 'reach' },
+      { label: 'Profile Visits',    source: 'manual', inputId: 'kpi_profile_visits' },
+      { label: 'Follower Growth',   source: 'meta',   metaKey: 'follows' },
+      { label: 'DM Inquiries',      source: 'manual', inputId: 'kpi_dm_inquiry' },
+      { label: 'Save Rate per Post',source: 'calc',   calc: d => d.posts > 0 ? (d.saves / d.posts).toFixed(2) : '—' },
+      { label: 'Link Clicks (Bio)', source: 'manual', inputId: 'kpi_link_clicks' },
+    ],
+    momKeys: ['reach','follows','saves','avgER'],
+  },
+  'Winddam ID': {
+    top3Label: '🏆 Top Performing Product Posts',
+    top3Sub:   'Post produk dengan performa terbaik bulan ini',
+    inputs: [
+      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
+        hint: 'Meta Insights → Profile Activity. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_link_clicks',    label: 'Link in Bio Clicks', type: 'number',
+        hint: 'Meta Insights atau Linktree. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_story_clicks',   label: 'Story Swipe Ups / Link Clicks', type: 'number',
+        hint: 'Klik ke e-commerce dari Stories. <strong>Angka absolut.</strong>' },
+      { id: 'kpi_top_product',    label: 'Top Performing Product Post', type: 'text',
+        hint: 'Nama produk atau salin link post terbaik bulan ini.' },
+      { id: 'kpi_conversion',     label: 'Conversion Attribution', type: 'number',
+        hint: 'Estimasi order yang berasal dari sosmed. Track manual. <strong>Angka absolut.</strong>' },
+    ],
+    dashboard: [
+      { label: 'Reach Total',                   source: 'meta',   metaKey: 'reach' },
+      { label: 'Profile Visits',                source: 'manual', inputId: 'kpi_profile_visits' },
+      { label: 'Follower Growth',               source: 'meta',   metaKey: 'follows' },
+      { label: 'Link in Bio Clicks',            source: 'manual', inputId: 'kpi_link_clicks' },
+      { label: 'Story Swipe Ups',               source: 'manual', inputId: 'kpi_story_clicks' },
+      { label: 'Top Performing Product Post',   source: 'manual', inputId: 'kpi_top_product', fmt: 'text' },
+      { label: 'Conversion Attribution',        source: 'manual', inputId: 'kpi_conversion' },
+    ],
+    momKeys: ['reach','follows','avgER'],
+  },
+};
+
+// ══════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════
+const fmt = n => {
+  if (n === null || n === undefined || n === '' || n === '—') return '—';
+  if (isNaN(n)) return String(n);
+  const num = Number(n);
+  if (num >= 1e6) return (num/1e6).toFixed(1) + 'M';
+  if (num >= 1e3) return (num/1e3).toFixed(1) + 'K';
+  return num.toLocaleString('id-ID');
+};
+const calcER = r => {
+  const i = (r.Likes||0) + (r.Comments||0) + (r.Shares||0) + (r.Saves||0);
+  return r.Reach > 0 ? (i / r.Reach) * 100 : 0;
+};
+const monthName = m => ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m] || '';
+const prevMonthInfo = (yr, mo) => {
+  const pm = mo - 1;
+  return pm < 1
+    ? { month: monthName(11), year: yr - 1 }
+    : { month: monthName(pm - 1), year: yr };
+};
+
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+let parsedData    = null;
+let parsedStories = null;
+let storyERCalc   = null; // decimal, e.g. 0.041
+let metaSummary   = {};
+let manualKPIs    = {};
+
+// ══════════════════════════════════════════════════════════
+//  BRAND CHANGE — render KPI inputs
+// ══════════════════════════════════════════════════════════
+function onBrandChange() {
+  const brand = document.getElementById('sel-brand').value;
+  const wrap  = document.getElementById('brand-kpi-inputs');
+  const label = document.getElementById('brand-kpi-label');
+  const cont  = document.getElementById('kpi-fields-container');
+
+  if (!brand || !BRAND_KPIS[brand]) { wrap.style.display = 'none'; checkReady(); return; }
+
+  label.textContent = brand;
+  cont.innerHTML = BRAND_KPIS[brand].inputs.map(inp => {
+    const isStoryER = inp.id === 'kpi_story_er';
+    return `
+    <div class="kpi-input-item">
+      <label for="${inp.id}">${inp.label}${isStoryER ? '<span class="stories-auto-badge" id="story-er-auto-badge" style="display:none;">AUTO dari Stories</span>' : ''}</label>
+      <input type="${inp.type}" id="${inp.id}"
+        ${inp.step ? 'step="' + inp.step + '"' : ''}
+        ${inp.type === 'number' && !isStoryER ? 'min="0"' : ''}
+        placeholder="${isStoryER ? 'Upload file Stories untuk auto-hitung, atau isi manual...' : inp.type === 'number' ? 'Angka absolut...' : 'Isi di sini...'}"
+      >
+      <div class="kpi-input-hint">💡 ${inp.hint}</div>
+    </div>`;
+  }).join('');
+
+  // Re-apply auto-fill if stories already uploaded
+  if (storyERCalc !== null) {
+    const el = document.getElementById('kpi_story_er');
+    if (el) {
+      el.value = (storyERCalc * 100).toFixed(2);
+      el.readOnly = true;
+      el.style.background = '#F0FDF4';
+      el.style.borderColor = '#16A34A';
+      const badge = document.getElementById('story-er-auto-badge');
+      if (badge) badge.style.display = 'inline';
+    }
+  }
+
+  wrap.style.display = 'block';
+  checkReady();
+}
+
+// ══════════════════════════════════════════════════════════
+//  FILE PROCESSING
+// ══════════════════════════════════════════════════════════
+function normalize(rows) {
+  return rows.map(row => {
+    const r = {};
+    Object.keys(row).forEach(k => r[k.trim()] = row[k]);
+    return {
+      description: String(r['Description'] || r['Post Message'] || ''),
+      publishTime: r['Publish time']  || r['Date Published'] || '',
+      permalink:   (() => {
+        // Meta Business Suite uses 'Permalink' — try exact then case-insensitive
+        if (r['Permalink']) return r['Permalink'];
+        const k = Object.keys(r).find(k => /permalink|post.?url|link/i.test(k));
+        return k ? r[k] : '';
+      })(),
+      postType:    r['Post type']     || r['Type']           || '',
+      Views:    parseInt(r['Views'])    || 0,
+      Reach:    parseInt(r['Reach'])    || 0,
+      Likes:    parseInt(r['Likes'])    || 0,
+      Shares:   parseInt(r['Shares'])   || 0,
+      Follows:  parseInt(r['Follows'])  || 0,
+      Comments: parseInt(r['Comments']) || 0,
+      Saves:    parseInt(r['Saves'])    || 0,
+    };
+  }).filter(r => r.Reach > 0 || r.Views > 0);
+}
+function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'csv') {
+    Papa.parse(file, { header: true, skipEmptyLines: true, complete: res => { parsedData = normalize(res.data); onFileReady(file.name); } });
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const fr = new FileReader();
+    fr.onload = e => { const wb = XLSX.read(e.target.result, { type: 'array' }); parsedData = normalize(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])); onFileReady(file.name); };
+    fr.readAsArrayBuffer(file);
+  } else alert('Gunakan .csv atau .xlsx dari Meta Business Suite.');
+}
+function onFileReady(name) {
+  const s = document.getElementById('file-status');
+  s.textContent = '✓ Feed siap: ' + name + ' (' + parsedData.length + ' post)';
+  s.style.display = 'block';
+  checkReady();
+}
+
+// ── Stories file handling ─────────────────────────────────
+function normalizeStories(rows) {
+  return rows.map(row => {
+    const r = {};
+    Object.keys(row).forEach(k => r[k.trim().toLowerCase()] = row[k]);
+    // Meta Stories export columns vary — try common names
+    const reach    = parseInt(r['reach'])    || parseInt(r['impressions']) || 0;
+    const replies  = parseInt(r['replies'])  || 0;
+    const linkClk  = parseInt(r['link clicks']) || parseInt(r['swipe ups']) || parseInt(r['story link clicks']) || 0;
+    const profVisit= parseInt(r['profile visits from story']) || parseInt(r['profile activity']) || 0;
+    return { reach, replies, linkClicks: linkClk, profileVisits: profVisit };
+  }).filter(r => r.reach > 0);
+}
+
+function calcStoryERFromData(stories) {
+  // Story ER% = (replies + link clicks + profile visits) / total reach * 100
+  const totalReach   = stories.reduce((s, r) => s + r.reach, 0);
+  const totalEngaged = stories.reduce((s, r) => s + r.replies + r.linkClicks + r.profileVisits, 0);
+  if (totalReach === 0) return null;
+  return totalEngaged / totalReach; // decimal, e.g. 0.041
+}
+
+function handleStoriesFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const onDone = rows => {
+    parsedStories = normalizeStories(rows);
+    storyERCalc   = calcStoryERFromData(parsedStories);
+    const s = document.getElementById('stories-status');
+    s.style.display = 'block';
+    if (storyERCalc !== null) {
+      s.textContent = '✓ Stories siap: ' + parsedStories.length + ' stories — Story ER% = ' + (storyERCalc * 100).toFixed(2) + '%';
+      // Auto-fill kpi_story_er field if visible
+      const el = document.getElementById('kpi_story_er');
+      if (el) {
+        el.value = (storyERCalc * 100).toFixed(2);
+        el.readOnly = true;
+        el.style.background = '#F0FDF4';
+        el.style.borderColor = '#16A34A';
+        el.title = 'Dihitung otomatis dari file Stories';
+        const badge = document.getElementById('story-er-auto-badge');
+        if (badge) badge.style.display = 'inline';
+      }
+    } else {
+      s.textContent = '⚠️ Stories diupload tapi Reach = 0 — Story ER% tidak bisa dihitung.';
+    }
+  };
+  if (ext === 'csv') {
+    Papa.parse(file, { header: true, skipEmptyLines: true, complete: res => onDone(res.data) });
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const fr = new FileReader();
+    fr.onload = e => { const wb = XLSX.read(e.target.result, { type:'array' }); onDone(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])); };
+    fr.readAsArrayBuffer(file);
+  }
+}
+function checkReady() {
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  const ok = brand && monthVal && parsedData;
+  document.getElementById('submit-btn').classList.toggle('visible', !!ok);
+
+  let warn = document.getElementById('already-submitted-warn');
+  if (!warn) {
+    warn = document.createElement('div');
+    warn.id = 'already-submitted-warn';
+    warn.style.cssText = 'background:#FEF3C7;border:1.5px solid #FDE68A;border-radius:10px;padding:10px 14px;font-size:13px;color:#92400E;font-weight:600;margin-bottom:12px;display:none;';
+    warn.textContent = '⚠️ Laporan brand & bulan ini sudah pernah di-submit ke Google Sheets.';
+    document.getElementById('submit-btn').before(warn);
+  }
+  const alreadySubmitted = !!(brand && monthVal && localStorage.getItem(submitKey(brand, monthVal)));
+  if (alreadySubmitted) {
+    warn.innerHTML = '⚠️ Laporan brand &amp; bulan ini sudah pernah di-submit ke Google Sheets. '
+      + '<span onclick="resetSubmitLock()" style="cursor:pointer;text-decoration:underline;color:#92400E;font-weight:700;">Data dihapus? Klik di sini untuk input ulang.</span>';
+  }
+  warn.style.display = alreadySubmitted ? 'block' : 'none';
+
+  const submitBtn = document.getElementById('submit-btn');
+  if (alreadySubmitted) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = '✓ Laporan Ini Sudah Di-Submit';
+    submitBtn.style.background = '#9CA3AF';
+    submitBtn.style.cursor = 'not-allowed';
+  } else {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Buat Laporan →';
+    submitBtn.style.background = '';
+    submitBtn.style.cursor = '';
+  }
+}
+
+function resetSubmitLock() {
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  if (!brand || !monthVal) return;
+  localStorage.removeItem(submitKey(brand, monthVal));
+  checkReady();
+}
+
+// ══════════════════════════════════════════════════════════
+//  GENERATE REPORT
+// ══════════════════════════════════════════════════════════
+function generateReport() {
+  if (!parsedData?.length) { alert('Upload file Meta terlebih dahulu.'); return; }
+
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  const [yr, mo] = monthVal.split('-');
+  const moInt    = parseInt(mo);
+  const monthLabel = monthName(moInt - 1) + ' ' + yr;
+  const def        = BRAND_KPIS[brand] || {};
+
+  // Collect manual KPIs
+  manualKPIs = {};
+  (def.inputs || []).forEach(inp => {
+    const el = document.getElementById(inp.id);
+    if (el) manualKPIs[inp.id] = el.value;
+  });
+
+  // Compute meta summary
+  const sum = k => parsedData.reduce((s, r) => s + (r[k] || 0), 0);
+  metaSummary = {
+    posts:    parsedData.length,
+    views:    sum('Views'),
+    reach:    sum('Reach'),
+    likes:    sum('Likes'),
+    comments: sum('Comments'),
+    shares:   sum('Shares'),
+    saves:    sum('Saves'),
+    follows:  sum('Follows'),
+    avgER:    (parsedData.reduce((s, r) => s + calcER(r), 0) / parsedData.length).toFixed(2),
+  };
+
+  // Date range
+  const dates = parsedData.map(r => new Date(r.publishTime)).filter(d => !isNaN(d));
+  let periodStr = '—';
+  if (dates.length) {
+    const mn = new Date(Math.min(...dates)), mx = new Date(Math.max(...dates));
+    const fd = d => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    periodStr = fd(mn) + ' – ' + fd(mx) + ' ' + yr;
+  }
+
+  // Top 3
+  const top3 = brand === 'Rove Gifts'
+    ? [...parsedData].sort((a, b) => (b.Saves||0) - (a.Saves||0)).slice(0,3)
+    : [...parsedData].sort((a, b) => calcER(b) - calcER(a)).slice(0,3);
+
+  // ── Fill report ──
+  document.getElementById('rh-brand-name').textContent = brand.toUpperCase();
+  document.getElementById('rh-period').textContent     = 'Laporan Bulanan · ' + periodStr;
+  document.getElementById('rh-month').textContent      = monthLabel;
+
+  document.getElementById('m-posts').textContent    = parsedData.length;
+  document.getElementById('m-views').textContent    = fmt(metaSummary.views);
+  document.getElementById('m-reach').textContent    = fmt(metaSummary.reach);
+  document.getElementById('m-er').textContent       = metaSummary.avgER + '%';
+  document.getElementById('m-likes').textContent    = fmt(metaSummary.likes);
+  document.getElementById('m-follows').textContent  = fmt(metaSummary.follows);
+  document.getElementById('m-comments').textContent = fmt(metaSummary.comments);
+  document.getElementById('m-shares').textContent   = fmt(metaSummary.shares);
+  document.getElementById('m-saves').textContent    = fmt(metaSummary.saves);
+  document.getElementById('m-period').textContent   = periodStr;
+
+  // Section 1.5
+  buildBrandKPISection(brand);
+
+  // Section 2
+  document.getElementById('top3-title').textContent = def.top3Label || '🏆 Top 3 Konten Bulan Ini';
+  document.getElementById('top3-sub').textContent   = def.top3Sub   || 'Post dengan ER tertinggi';
+  const typeMap = { 'IG carousel': '', 'IG image': 'image', 'IG reel': 'reel' };
+  document.getElementById('top3-container').innerHTML = top3.map((post, i) => {
+    const er      = calcER(post);
+    const descRaw = post.description.split('\n')[0];
+    const desc    = descRaw.substring(0, 80) + (descRaw.length > 80 ? '…' : '');
+    const date    = post.publishTime ? new Date(post.publishTime).toLocaleDateString('id-ID', {day:'numeric',month:'long',year:'numeric'}) : '—';
+    const linkBtn = post.permalink
+      ? `<a href="${post.permalink}" target="_blank" style="display:inline-block;margin-top:5px;font-size:11px;font-weight:700;color:#C0392B;text-decoration:none;background:#FFF5F5;padding:3px 10px;border-radius:6px;border:1px solid #FECACA;">↗ Lihat Post</a>`
+      : '';
+    return `
+      <div class="top-post ${i===0?'rank1':''}">
+        <div class="post-rank ${['r1','r2','r3'][i]}">${i+1}</div>
+        <div class="post-info">
+          <div class="post-desc">${desc}</div>
+          <div class="post-meta">
+            <span class="type-tag ${typeMap[post.postType]??''}">${(post.postType||'').replace('IG ','')||'—'}</span>${date}
+          </div>
+          ${linkBtn}
+        </div>
+        <div class="post-stats">
+          <div class="post-stat er"><div class="ps-val">${er.toFixed(2)}%</div><div class="ps-lbl">ER</div></div>
+          <div class="post-stat"><div class="ps-val">${fmt(post.Views)}</div><div class="ps-lbl">Views</div></div>
+          <div class="post-stat"><div class="ps-val">${fmt(post.Reach)}</div><div class="ps-lbl">Reach</div></div>
+          ${brand==='Rove Gifts'?`<div class="post-stat"><div class="ps-val">${fmt(post.Saves)}</div><div class="ps-lbl">Saves</div></div>`:''}
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('appr-date').value = new Date().toISOString().split('T')[0];
+
+  // Section 4: fetch MoM
+  const prev = prevMonthInfo(parseInt(yr), moInt);
+  document.getElementById('mom-subtitle').textContent = monthName(moInt-1) + ' ' + yr + ' vs ' + prev.month + ' ' + prev.year;
+  fetchMoM(brand, prev.month, prev.year, monthName(moInt-1), parseInt(yr));
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('report').style.display       = 'block';
+  window.scrollTo(0, 0);
+
+  const submitBtn = document.getElementById('btn-submit-sheets');
+  if (localStorage.getItem(submitKey(brand, monthVal))) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = '✓ Sudah Terkirim Bulan Ini';
+    submitBtn.style.background = '#9CA3AF';
+  } else {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '↑ Submit ke Google Sheets';
+    submitBtn.style.background = '';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  BUILD SECTION 1.5
+// ══════════════════════════════════════════════════════════
+function buildBrandKPISection(brand) {
+  const def = BRAND_KPIS[brand];
+  if (!def) return;
+  document.getElementById('brand-kpi-report-title').textContent = 'KPI Utama — ' + brand;
+  document.getElementById('section-brand-kpi').style.display = 'block';
+
+  document.getElementById('brand-kpi-display').innerHTML = def.dashboard.map(kpi => {
+    let val = '—'; let cls = 'auto';
+    if (kpi.source === 'meta') {
+      const raw = metaSummary[kpi.metaKey];
+      val = raw !== undefined ? (kpi.fmt === 'percent' ? raw + '%' : fmt(raw)) : '—';
+    } else if (kpi.source === 'manual') {
+      const raw = manualKPIs[kpi.inputId];
+      cls = 'manual';
+      if (raw && raw !== '') val = kpi.fmt === 'text' ? raw : kpi.fmt === 'percent' ? raw + '%' : fmt(parseFloat(raw));
+      else val = null;
+    } else if (kpi.source === 'calc') {
+      val = kpi.calc(metaSummary);
+    }
+    const empty = (val === null || val === '—');
+    return `
+      <div class="bkpi-item ${cls}">
+        <div class="bkpi-label">${kpi.label}</div>
+        <div class="bkpi-value ${empty?'empty':''}">${empty?'📝 Belum diisi':val}</div>
+        <span class="bkpi-tag ${cls}">${cls==='auto'?'📊 Auto':empty?'— Manual':'📝 Manual'}</span>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+//  SECTION 4: MoM COMPARISON
+// ══════════════════════════════════════════════════════════
+const MOM_LABELS = {
+  reach:    'Reach Total',
+  views:    'Total Views',
+  follows:  'Follower Growth',
+  likes:    'Total Likes',
+  saves:    'Total Saves',
+  comments: 'Comments',
+  avgER:    'Avg Engagement Rate',
+  posts:    'Total Posts',
+};
+
+async function fetchMoM(brand, prevMonth, prevYear, currMonth, currYear) {
+  const el = document.getElementById('mom-content');
+
+  try {
+    const url = `${APPS_SCRIPT_URL}?action=getKPI&brand=${encodeURIComponent(brand)}&month=${encodeURIComponent(prevMonth)}&year=${prevYear}`;
+    const res  = await fetch(url);
+    const json = await res.json();
+
+    if (!json.success) throw new Error(json.error || 'Gagal fetch');
+
+    const prev = json.data;
+    const curr = metaSummary;
+    const keys = (BRAND_KPIS[brand]?.momKeys) || ['reach','follows','avgER','saves'];
+
+    if (!prev) {
+      el.innerHTML = renderMoMEmpty(prevMonth, prevYear, currMonth, currYear, brand);
+      return;
+    }
+
+    const rows = keys.map(k => {
+      const c = parseFloat(curr[k]) || 0;
+      const p = parseFloat(prev[k]) || 0;
+      const delta = c - p;
+      const pct   = p > 0 ? ((delta / p) * 100).toFixed(1) : null;
+      const dir   = delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+      const arrow = delta > 0 ? '↑' : delta < 0 ? '↓' : '→';
+      const fmtVal = k === 'avgER' ? (v => v.toFixed(2) + '%') : fmt;
+      return `
+        <tr>
+          <td class="mom-name">${MOM_LABELS[k] || k}</td>
+          <td class="mom-num">${k === 'avgER' ? parseFloat(prev[k]).toFixed(2) + '%' : fmt(prev[k])}</td>
+          <td class="mom-num">${k === 'avgER' ? curr[k] + '%' : fmt(curr[k])}</td>
+          <td class="mom-delta ${dir}">${arrow} ${pct !== null ? pct + '%' : (delta >= 0 ? '+' : '') + delta}</td>
+        </tr>`;
+    }).join('');
+
+    el.innerHTML = `
+      <table class="mom-table">
+        <thead>
+          <tr>
+            <th>Metrik</th>
+            <th style="text-align:right;">${prevMonth} ${prevYear}</th>
+            <th style="text-align:right;">${currMonth} ${currYear}</th>
+            <th style="text-align:center;">Perubahan</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+  } catch (err) {
+    el.innerHTML = renderMoMEmpty(prevMonth, prevYear, currMonth, currYear, brand, err.message);
+  }
+}
+
+function renderMoMEmpty(prevMonth, prevYear, currMonth, currYear, brand, errMsg) {
+  const keys = BRAND_KPIS[brand]?.momKeys || ['reach','follows','avgER','saves'];
+  const rows = keys.map(k => `
+    <tr>
+      <td class="mom-name">${MOM_LABELS[k] || k}</td>
+      <td class="mom-num" style="color:#9CA3AF;">—</td>
+      <td class="mom-num">${k === 'avgER' ? metaSummary[k] + '%' : fmt(metaSummary[k])}</td>
+      <td class="mom-delta same">—</td>
+    </tr>`).join('');
+
+  return `
+    <table class="mom-table">
+      <thead>
+        <tr>
+          <th>Metrik</th>
+          <th style="text-align:right;">${prevMonth} ${prevYear}</th>
+          <th style="text-align:right;">${currMonth} ${currYear}</th>
+          <th style="text-align:center;">Perubahan</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="mom-notice">
+      ℹ️ Data ${prevMonth} ${prevYear} belum tersedia di Google Sheets.
+      ${errMsg ? 'Info: ' + errMsg + '. ' : ''}
+      Submit laporan bulan lalu terlebih dahulu, atau pastikan Apps Script sudah di-deploy ulang dengan doGet.
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  SUBMIT TO SHEETS
+// ══════════════════════════════════════════════════════════
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => { t.className = 'toast ' + type; }, 3500);
+}
+
+function submitKey(brand, monthVal) { return `nrn_submitted_${brand}_${monthVal}`; }
+
+async function submitToSheets() {
+  if (!parsedData?.length) { showToast('Belum ada data.', 'error'); return; }
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  if (localStorage.getItem(submitKey(brand, monthVal))) {
+    showToast('⚠️ Laporan bulan ini sudah pernah di-submit!', 'error'); return;
+  }
+  const btn = document.getElementById('btn-submit-sheets');
+  btn.disabled = true; btn.textContent = '⏳ Mengirim...';
+
+  const [yr, mo] = monthVal.split('-');
+  const mLabel   = monthName(parseInt(mo) - 1);
+  const top3     = [...parsedData].sort((a, b) => calcER(b) - calcER(a)).slice(0, 3);
+  const topDesc  = r => r.description.split('\n')[0].substring(0, 60);
+
+  const manualPayload = {};
+  Object.entries(manualKPIs).forEach(([k, v]) => {
+    if (!v) return;
+    // Story ER% diinput sebagai % (misal 4.1) → simpan sebagai decimal (0.041) supaya format 0.00% di Sheets benar
+    if (k === 'kpi_story_er') manualPayload['manual_' + k] = parseFloat(v) / 100;
+    else manualPayload['manual_' + k] = v;
+  });
+
+  const payload = {
+    brand, month: mLabel, year: yr,
+    pic:          document.getElementById('sel-pic').value || '-',
+    totalPosts:   parsedData.length,
+    views:        parsedData.reduce((s, r) => s + r.Views, 0),
+    reach:        parsedData.reduce((s, r) => s + r.Reach, 0),
+    likes:        parsedData.reduce((s, r) => s + r.Likes, 0),
+    comments:     parsedData.reduce((s, r) => s + r.Comments, 0),
+    shares:       parsedData.reduce((s, r) => s + r.Shares, 0),
+    saves:        parsedData.reduce((s, r) => s + r.Saves, 0),
+    follows:      parsedData.reduce((s, r) => s + r.Follows, 0),
+    avgER:        (parsedData.reduce((s, r) => s + calcER(r), 0) / parsedData.length).toFixed(2) + '%',
+    top1Desc:  top3[0] ? topDesc(top3[0]) : '', top1ER: top3[0] ? calcER(top3[0]).toFixed(2) + '%' : '', top1Link: top3[0]?.permalink || '',
+    top2Desc:  top3[1] ? topDesc(top3[1]) : '', top2ER: top3[1] ? calcER(top3[1]).toFixed(2) + '%' : '', top2Link: top3[1]?.permalink || '',
+    top3Desc:  top3[2] ? topDesc(top3[2]) : '', top3ER: top3[2] ? calcER(top3[2]).toFixed(2) + '%' : '', top3Link: top3[2]?.permalink || '',
+    essay1:       document.getElementById('essay-1').value,
+    essay2:       document.getElementById('essay-2').value,
+    approvedBy:   document.getElementById('appr-name').value,
+    approvalDate: document.getElementById('appr-date').value,
+    period:       document.getElementById('m-period').textContent,
+    ...manualPayload,
+  };
+
+  try {
+    const res  = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+    const json = await res.json();
+    if (json.success) {
+      localStorage.setItem(submitKey(brand, monthVal), '1');
+      showToast('✓ Berhasil dikirim ke Google Sheets!');
+      btn.textContent = '✓ Sudah Terkirim';
+    }
+    else throw new Error(json.error || 'Unknown error');
+  } catch (err) {
+    showToast('Gagal: ' + err.message, 'error');
+    btn.disabled = false; btn.textContent = '↑ Submit ke Google Sheets';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  RESET
+// ══════════════════════════════════════════════════════════
+function resetApp() {
+  parsedData = null; parsedStories = null; storyERCalc = null;
+  metaSummary = {}; manualKPIs = {};
+  document.getElementById('report').style.display       = 'none';
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('file-input').value    = '';
+  document.getElementById('stories-input').value = '';
+  document.getElementById('file-status').style.display    = 'none';
+  document.getElementById('stories-status').style.display = 'none';
+  document.getElementById('submit-btn').classList.remove('visible');
+  document.getElementById('brand-kpi-inputs').style.display = 'none';
+  document.getElementById('sel-brand').value = '';
+  document.getElementById('essay-1').value = '';
+  document.getElementById('essay-2').value = '';
+  const b = document.getElementById('btn-submit-sheets');
+  b.disabled = false; b.textContent = '↑ Submit ke Google Sheets';
+}
+
+// ══════════════════════════════════════════════════════════
+//  EVENTS
+// ══════════════════════════════════════════════════════════
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+document.getElementById('stories-input').addEventListener('change', e => { if (e.target.files[0]) handleStoriesFile(e.target.files[0]); });
+document.getElementById('sel-month').addEventListener('change', checkReady);
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('click',    () => document.getElementById('file-input').click());
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+const sz = document.getElementById('stories-zone');
+sz.addEventListener('click',    () => document.getElementById('stories-input').click());
+sz.addEventListener('dragover',  e => { e.preventDefault(); sz.classList.add('drag'); });
+sz.addEventListener('dragleave', () => sz.classList.remove('drag'));
+sz.addEventListener('drop', e => { e.preventDefault(); sz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleStoriesFile(e.dataTransfer.files[0]); });
+
+const now = new Date();
+document.getElementById('sel-month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+</script>
+</body>
+</html>
