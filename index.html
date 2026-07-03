@@ -340,8 +340,8 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
     <!-- Upload Feed -->
     <div class="upload-zone" id="drop-zone">
       <div class="icon">📂</div>
-      <p><strong>Upload File Feed Meta</strong> <span style="color:#C0392B;font-weight:800;">*Wajib</span><br>Drag &amp; drop atau klik untuk pilih file<br><small>.csv atau .xlsx — Feed/Post data dari Meta Business Suite</small></p>
-      <input type="file" id="file-input" accept=".csv,.xlsx,.xls" style="display:none">
+      <p><strong>Upload File Feed Meta</strong> <span style="color:#C0392B;font-weight:800;">*Wajib</span><br>Drag &amp; drop atau klik — <strong>bisa pilih lebih dari 1 file</strong><br><small>.csv atau .xlsx — Feed/Post data dari Meta Business Suite (digabung otomatis)</small></p>
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls" multiple style="display:none">
     </div>
     <div id="file-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
 
@@ -363,6 +363,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
   <div class="action-bar">
     <button class="btn-reset" onclick="resetApp()">← Buat Laporan Baru</button>
     <button class="btn-submit" id="btn-submit-sheets" onclick="submitToSheets()">↑ Submit ke Google Sheets</button>
+    <button class="btn-pdf" style="background:var(--green4);color:#fff;" onclick="exportExcel()">⬇ Download Excel</button>
     <button class="btn-pdf" onclick="window.print()">↓ Simpan PDF</button>
   </div>
   <div class="toast" id="toast"></div>
@@ -393,7 +394,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
       <div class="metrics-grid">
         <div class="metric-box"><div class="m-label">Total Post</div><div class="m-value" id="m-posts">—</div></div>
         <div class="metric-box"><div class="m-label">Total Views</div><div class="m-value" id="m-views">—</div></div>
-        <div class="metric-box"><div class="m-label">Total Reach</div><div class="m-value" id="m-reach">—</div></div>
+        <div class="metric-box"><div class="m-label">Total Reach (Post+Story)</div><div class="m-value" id="m-reach">—</div></div>
         <div class="metric-box highlight">
           <div class="m-label">Avg Engagement Rate</div>
           <div class="m-value" id="m-er">—</div>
@@ -403,6 +404,8 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
         <div class="metric-box"><div class="m-label">New Follows</div><div class="m-value" id="m-follows">—</div></div>
       </div>
       <div class="metric-row">
+        <div class="metric-mini"><div class="ml">Reach Post</div><div class="mv" id="m-reach-post">—</div></div>
+        <div class="metric-mini"><div class="ml">Reach Story</div><div class="mv" id="m-reach-story">—</div></div>
         <div class="metric-mini"><div class="ml">Comments</div><div class="mv" id="m-comments">—</div></div>
         <div class="metric-mini"><div class="ml">Shares</div><div class="mv" id="m-shares">—</div></div>
         <div class="metric-mini"><div class="ml">Saves</div><div class="mv" id="m-saves">—</div></div>
@@ -432,6 +435,21 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
         </div>
       </div>
       <div id="top3-container"></div>
+    </div>
+
+    <!-- SECTION 2b: SEMUA KONTEN + PILIHAN BRAND -->
+    <div class="section-card" id="section-allcontent">
+      <div class="section-header">
+        <div class="section-num">2b</div>
+        <div>
+          <div class="section-title">Semua Konten Periode Ini</div>
+          <div class="section-sub">Top 3 di atas = versi algoritma (ER). Brand bisa ⭐ tandai konten terbaik versi brand, lalu submit ke board.</div>
+        </div>
+      </div>
+      <div id="allcontent-container"></div>
+      <div class="action-bar no-print" style="justify-content:flex-start;margin-top:14px;padding:0;box-shadow:none;position:static;">
+        <button class="btn-submit" id="btn-submit-picks" onclick="submitBrandPicks()">⭐ Submit Pilihan Brand ke Board</button>
+      </div>
     </div>
 
     <!-- SECTION 3: ESSAY -->
@@ -619,6 +637,8 @@ let parsedStories = null;
 let storyERCalc   = null; // decimal, e.g. 0.041
 let metaSummary   = {};
 let manualKPIs    = {};
+let allContent    = [];   // semua konten periode ini (urut ER desc)
+let brandPicks    = new Set(); // index allContent yang ditandai brand
 
 // ══════════════════════════════════════════════════════════
 //  BRAND CHANGE — render KPI inputs
@@ -690,19 +710,36 @@ function normalize(rows) {
     };
   }).filter(r => r.Reach > 0 || r.Views > 0);
 }
-function handleFile(file) {
-  const ext = file.name.split('.').pop().toLowerCase();
-  if (ext === 'csv') {
-    Papa.parse(file, { header: true, skipEmptyLines: true, complete: res => { parsedData = normalize(res.data); onFileReady(file.name); } });
-  } else if (ext === 'xlsx' || ext === 'xls') {
-    const fr = new FileReader();
-    fr.onload = e => { const wb = XLSX.read(e.target.result, { type: 'array' }); parsedData = normalize(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])); onFileReady(file.name); };
-    fr.readAsArrayBuffer(file);
-  } else alert('Gunakan .csv atau .xlsx dari Meta Business Suite.');
+function parseFilePromise(file) {
+  return new Promise(resolve => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'csv') {
+      Papa.parse(file, { header: true, skipEmptyLines: true, complete: res => resolve(normalize(res.data)) });
+    } else if (ext === 'xlsx' || ext === 'xls') {
+      const fr = new FileReader();
+      fr.onload = e => { const wb = XLSX.read(e.target.result, { type: 'array' }); resolve(normalize(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]))); };
+      fr.readAsArrayBuffer(file);
+    } else { alert('Gunakan .csv atau .xlsx dari Meta Business Suite.'); resolve([]); }
+  });
 }
-function onFileReady(name) {
+async function handleFiles(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+  const arrays = await Promise.all(files.map(parseFilePromise));
+  const merged = [].concat(...arrays);
+  // Gabung banyak file + buang duplikat (permalink, fallback: deskripsi+waktu)
+  const seen = new Set(); const out = [];
+  merged.forEach(r => {
+    const key = r.permalink || ((r.description||'') + '|' + (r.publishTime||''));
+    if (seen.has(key)) return; seen.add(key); out.push(r);
+  });
+  parsedData = out;
+  onFileReady(files.map(f => f.name).join(', '), files.length);
+}
+function handleFile(file) { handleFiles([file]); } // kompat drag 1 file
+function onFileReady(name, fileCount) {
   const s = document.getElementById('file-status');
-  s.textContent = '✓ Feed siap: ' + name + ' (' + parsedData.length + ' post)';
+  s.textContent = '✓ Feed siap: ' + (fileCount > 1 ? fileCount + ' file digabung' : name) + ' (' + parsedData.length + ' post)';
   s.style.display = 'block';
   checkReady();
 }
@@ -837,6 +874,10 @@ function generateReport() {
     follows:  sum('Follows'),
     avgER:    (parsedData.reduce((s, r) => s + calcER(r), 0) / parsedData.length).toFixed(2),
   };
+  // Reach post vs story (metaSummary.reach tetap = reach post, dipakai MoM & submit)
+  metaSummary.reachPost  = metaSummary.reach;
+  metaSummary.storyReach = (parsedStories || []).reduce((s, r) => s + (r.reach || 0), 0);
+  metaSummary.reachTotal = metaSummary.reachPost + metaSummary.storyReach;
 
   // Date range
   const dates = parsedData.map(r => new Date(r.publishTime)).filter(d => !isNaN(d));
@@ -847,10 +888,14 @@ function generateReport() {
     periodStr = fd(mn) + ' – ' + fd(mx) + ' ' + yr;
   }
 
-  // Top 3
+  // Top 3 (versi algoritma)
   const top3 = brand === 'Rove Gifts'
     ? [...parsedData].sort((a, b) => (b.Saves||0) - (a.Saves||0)).slice(0,3)
     : [...parsedData].sort((a, b) => calcER(b) - calcER(a)).slice(0,3);
+
+  // Semua konten (urut ER desc) + reset pilihan brand
+  allContent = [...parsedData].sort((a, b) => calcER(b) - calcER(a));
+  brandPicks = new Set();
 
   // ── Fill report ──
   document.getElementById('rh-brand-name').textContent = brand.toUpperCase();
@@ -859,7 +904,9 @@ function generateReport() {
 
   document.getElementById('m-posts').textContent    = parsedData.length;
   document.getElementById('m-views').textContent    = fmt(metaSummary.views);
-  document.getElementById('m-reach').textContent    = fmt(metaSummary.reach);
+  document.getElementById('m-reach').textContent    = fmt(metaSummary.reachTotal);
+  document.getElementById('m-reach-post').textContent  = fmt(metaSummary.reachPost);
+  document.getElementById('m-reach-story').textContent = fmt(metaSummary.storyReach);
   document.getElementById('m-er').textContent       = metaSummary.avgER + '%';
   document.getElementById('m-likes').textContent    = fmt(metaSummary.likes);
   document.getElementById('m-follows').textContent  = fmt(metaSummary.follows);
@@ -901,6 +948,9 @@ function generateReport() {
         </div>
       </div>`;
   }).join('');
+
+  // Section 2b: semua konten
+  renderAllContent();
 
   document.getElementById('appr-date').value = new Date().toISOString().split('T')[0];
 
@@ -955,6 +1005,105 @@ function buildBrandKPISection(brand) {
         <span class="bkpi-tag ${cls}">${cls==='auto'?'📊 Auto':empty?'— Manual':'📝 Manual'}</span>
       </div>`;
   }).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+//  SECTION 2b: SEMUA KONTEN + PILIHAN BRAND
+// ══════════════════════════════════════════════════════════
+function renderAllContent() {
+  const cont = document.getElementById('allcontent-container');
+  if (!allContent.length) { cont.innerHTML = '<p style="color:var(--text3);font-size:13px;">Tidak ada konten pada periode ini.</p>'; return; }
+  const th = t => `<th style="padding:8px 9px;text-align:${t.a||'left'};font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);border-bottom:1.5px solid var(--cream2);white-space:nowrap;">${t.l}</th>`;
+  const head = [{l:'⭐',a:'center'},{l:'Konten'},{l:'Tipe',a:'center'},{l:'Tgl',a:'center'},{l:'Reach',a:'right'},{l:'Views',a:'right'},{l:'Likes',a:'right'},{l:'Comm',a:'right'},{l:'Saves',a:'right'},{l:'ER',a:'right'}].map(th).join('');
+  const rows = allContent.map((p, idx) => {
+    const er   = calcER(p);
+    const desc = (p.description.split('\n')[0] || '').substring(0, 70) || '—';
+    const date = p.publishTime ? new Date(p.publishTime).toLocaleDateString('id-ID', {day:'numeric',month:'short'}) : '—';
+    const link = p.permalink ? ` <a href="${p.permalink}" target="_blank" style="color:#C0392B;text-decoration:none;">↗</a>` : '';
+    const td = (v,a) => `<td style="padding:8px 9px;border-bottom:1px solid var(--cream2);text-align:${a||'left'};white-space:nowrap;">${v}</td>`;
+    return `<tr>
+      <td style="padding:8px 9px;border-bottom:1px solid var(--cream2);text-align:center;"><input type="checkbox" class="pick-cb" data-idx="${idx}"></td>
+      <td style="padding:8px 9px;border-bottom:1px solid var(--cream2);min-width:220px;white-space:normal;">${desc}${link}</td>
+      ${td((p.postType||'').replace('IG ','')||'—','center')}${td(date,'center')}
+      ${td(fmt(p.Reach),'right')}${td(fmt(p.Views),'right')}${td(fmt(p.Likes),'right')}${td(fmt(p.Comments),'right')}${td(fmt(p.Saves),'right')}
+      ${td('<b style="color:var(--gold);">'+er.toFixed(2)+'%</b>','right')}
+    </tr>`;
+  }).join('');
+  cont.innerHTML = `<div style="overflow:auto;border:1px solid var(--cream2);border-radius:10px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;"><thead><tr style="background:var(--cream);">${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px;">Centang ⭐ konten terbaik versi brand (boleh beda dari Top 3 algoritma), lalu klik submit.</div>`;
+  cont.querySelectorAll('.pick-cb').forEach(cb => {
+    cb.onchange = () => { const i = +cb.dataset.idx; cb.checked ? brandPicks.add(i) : brandPicks.delete(i); };
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  DOWNLOAD EXCEL (semua data)
+// ══════════════════════════════════════════════════════════
+function exportExcel() {
+  if (!allContent.length) { showToast('Belum ada data untuk di-export.', 'error'); return; }
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  const wb = XLSX.utils.book_new();
+
+  const summary = [{
+    Brand: brand, Periode: document.getElementById('m-period').textContent,
+    'Total Post': metaSummary.posts, 'Total Views': metaSummary.views,
+    'Reach Post': metaSummary.reachPost, 'Reach Story': metaSummary.storyReach, 'Total Reach': metaSummary.reachTotal,
+    Likes: metaSummary.likes, Comments: metaSummary.comments, Shares: metaSummary.shares,
+    Saves: metaSummary.saves, 'New Follows': metaSummary.follows, 'Avg ER%': metaSummary.avgER
+  }];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Ringkasan');
+
+  const content = allContent.map((p, i) => ({
+    Konten: (p.description.split('\n')[0] || ''), Tipe: p.postType, Tanggal: p.publishTime,
+    Reach: p.Reach, Views: p.Views, Likes: p.Likes, Comments: p.Comments, Shares: p.Shares, Saves: p.Saves,
+    'ER%': calcER(p).toFixed(2), Link: p.permalink, 'Pilihan Brand': brandPicks.has(i) ? '⭐' : ''
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(content), 'Semua Konten');
+
+  if ((parsedStories || []).length) {
+    const st = parsedStories.map(s => ({ Reach: s.reach, Replies: s.replies, 'Link Clicks': s.linkClicks, 'Profile Visits': s.profileVisits }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(st), 'Stories');
+  }
+
+  const picks = [...brandPicks].map(i => ({ p: allContent[i], i })).filter(x => x.p).map(({p}) => ({
+    Konten: (p.description.split('\n')[0] || ''), Tipe: p.postType, Tanggal: p.publishTime,
+    Reach: p.Reach, Views: p.Views, Saves: p.Saves, 'ER%': calcER(p).toFixed(2), Link: p.permalink
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(picks.length ? picks : [{ Info: 'Belum ada pilihan brand' }]), 'Pilihan Brand');
+
+  XLSX.writeFile(wb, `Laporan_${brand}_${monthVal}.xlsx`);
+  showToast('✓ Excel diunduh.');
+}
+
+// ══════════════════════════════════════════════════════════
+//  SUBMIT PILIHAN BRAND KE BOARD
+// ══════════════════════════════════════════════════════════
+async function submitBrandPicks() {
+  if (!brandPicks.size) { showToast('Tandai minimal 1 konten (⭐) dulu.', 'error'); return; }
+  const brand    = document.getElementById('sel-brand').value;
+  const monthVal = document.getElementById('sel-month').value;
+  const [yr, mo] = monthVal.split('-');
+  const btn = document.getElementById('btn-submit-picks');
+  btn.disabled = true; btn.textContent = '⏳ Mengirim...';
+  const picks = [...brandPicks].map(i => allContent[i]).filter(Boolean).map(p => ({
+    desc: (p.description.split('\n')[0] || '').substring(0, 80), type: p.postType, date: p.publishTime,
+    reach: p.Reach, views: p.Views, likes: p.Likes, comments: p.Comments, saves: p.Saves,
+    er: calcER(p).toFixed(2) + '%', link: p.permalink
+  }));
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({
+      type: 'brandPicks', brand, month: monthName(parseInt(mo) - 1), year: yr,
+      pic: document.getElementById('sel-pic').value || '-', picks
+    })});
+    const json = await res.json();
+    if (json.success) { showToast('✓ Pilihan brand terkirim ke board!'); btn.textContent = '✓ Terkirim (' + picks.length + ')'; }
+    else throw new Error(json.error || 'Gagal');
+  } catch (err) {
+    showToast('Gagal: ' + err.message, 'error');
+    btn.disabled = false; btn.textContent = '⭐ Submit Pilihan Brand ke Board';
+  }
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1133,6 +1282,9 @@ async function submitToSheets() {
 function resetApp() {
   parsedData = null; parsedStories = null; storyERCalc = null;
   metaSummary = {}; manualKPIs = {};
+  allContent = []; brandPicks = new Set();
+  const bp = document.getElementById('btn-submit-picks');
+  if (bp) { bp.disabled = false; bp.textContent = '⭐ Submit Pilihan Brand ke Board'; }
   document.getElementById('report').style.display       = 'none';
   document.getElementById('setup-screen').style.display = 'flex';
   document.getElementById('file-input').value    = '';
@@ -1151,7 +1303,7 @@ function resetApp() {
 // ══════════════════════════════════════════════════════════
 //  EVENTS
 // ══════════════════════════════════════════════════════════
-document.getElementById('file-input').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+document.getElementById('file-input').addEventListener('change', e => { if (e.target.files.length) handleFiles(e.target.files); });
 document.getElementById('stories-input').addEventListener('change', e => { if (e.target.files[0]) handleStoriesFile(e.target.files[0]); });
 document.getElementById('sel-month').addEventListener('change', checkReady);
 
@@ -1159,7 +1311,7 @@ const dz = document.getElementById('drop-zone');
 dz.addEventListener('click',    () => document.getElementById('file-input').click());
 dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
 
 const sz = document.getElementById('stories-zone');
 sz.addEventListener('click',    () => document.getElementById('stories-input').click());
