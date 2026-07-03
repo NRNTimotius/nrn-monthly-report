@@ -354,6 +354,24 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
     </div>
     <div id="stories-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
 
+    <hr class="divider">
+
+    <!-- Insight Akun (manual, dari Meta Insights level akun) -->
+    <div class="brand-kpi-section" style="border-color:var(--gold);background:var(--gold-bg);">
+      <h3>📱 Insight Akun (dari Meta Insights)</h3>
+      <p style="font-size:11px;color:#92400E;margin-bottom:12px;line-height:1.5;">
+        Angka absolut level akun dari Meta Business Suite → Insights. Opsional, tapi dianjurkan untuk laporan lengkap &amp; audit.
+      </p>
+      <div class="brand-kpi-grid">
+        <div class="kpi-input-item"><label>Content Interactions</label><input type="number" id="acc_content_interactions" min="0" placeholder="cth: 916"></div>
+        <div class="kpi-input-item"><label>Link Clicks</label><input type="number" id="acc_link_clicks" min="0" placeholder="cth: 0"></div>
+        <div class="kpi-input-item"><label>Profile Visits</label><input type="number" id="acc_profile_visits" min="0" placeholder="cth: 1400"></div>
+        <div class="kpi-input-item"><label>Unfollows</label><input type="number" id="acc_unfollows" min="0" placeholder="cth: 219"></div>
+        <div class="kpi-input-item"><label>Messaging Contacts</label><input type="number" id="acc_messaging" min="0" placeholder="cth: 13"></div>
+        <div class="kpi-input-item"><label>Total Followers</label><input type="number" id="acc_followers" min="0" placeholder="cth: 43695"></div>
+      </div>
+    </div>
+
     <button class="submit-btn" id="submit-btn" onclick="generateReport()">Buat Laporan →</button>
   </div>
 </div>
@@ -411,6 +429,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
         <div class="metric-mini"><div class="ml">Saves</div><div class="mv" id="m-saves">—</div></div>
         <div class="metric-mini"><div class="ml">Periode Data</div><div class="mv" id="m-period" style="font-size:12px;font-weight:700;margin-top:4px;">—</div></div>
       </div>
+      <div id="account-insights-report" style="margin-top:14px;"></div>
     </div>
 
     <!-- SECTION 1.5: BRAND KPI -->
@@ -639,6 +658,15 @@ let metaSummary   = {};
 let manualKPIs    = {};
 let allContent    = [];   // semua konten periode ini (urut ER desc)
 let brandPicks    = new Set(); // index allContent yang ditandai brand
+let accountKPIs   = {};   // insight akun manual
+const ACCOUNT_FIELDS = [
+  ['acc_content_interactions', 'Content Interactions'],
+  ['acc_link_clicks',          'Link Clicks'],
+  ['acc_profile_visits',       'Profile Visits'],
+  ['acc_unfollows',            'Unfollows'],
+  ['acc_messaging',            'Messaging Contacts'],
+  ['acc_followers',            'Total Followers'],
+];
 
 // ══════════════════════════════════════════════════════════
 //  BRAND CHANGE — render KPI inputs
@@ -952,6 +980,11 @@ function generateReport() {
   // Section 2b: semua konten
   renderAllContent();
 
+  // Insight akun (manual)
+  accountKPIs = {};
+  ACCOUNT_FIELDS.forEach(([id]) => { const el = document.getElementById(id); if (el && el.value !== '') accountKPIs[id] = el.value; });
+  renderAccountInsights();
+
   document.getElementById('appr-date').value = new Date().toISOString().split('T')[0];
 
   // Section 4: fetch MoM
@@ -1037,6 +1070,16 @@ function renderAllContent() {
   });
 }
 
+function renderAccountInsights() {
+  const el = document.getElementById('account-insights-report');
+  const entries = ACCOUNT_FIELDS.filter(([id]) => accountKPIs[id] !== undefined && accountKPIs[id] !== '');
+  if (!entries.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="ml" style="font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">📱 Insight Akun (Meta)</div>
+    <div class="metric-row">${entries.map(([id, label]) =>
+      `<div class="metric-mini"><div class="ml">${label}</div><div class="mv">${fmt(parseFloat(accountKPIs[id]))}</div></div>`
+    ).join('')}</div>`;
+}
+
 // ══════════════════════════════════════════════════════════
 //  DOWNLOAD EXCEL (semua data)
 // ══════════════════════════════════════════════════════════
@@ -1046,13 +1089,15 @@ function exportExcel() {
   const monthVal = document.getElementById('sel-month').value;
   const wb = XLSX.utils.book_new();
 
-  const summary = [{
+  const summaryRow = {
     Brand: brand, Periode: document.getElementById('m-period').textContent,
     'Total Post': metaSummary.posts, 'Total Views': metaSummary.views,
     'Reach Post': metaSummary.reachPost, 'Reach Story': metaSummary.storyReach, 'Total Reach': metaSummary.reachTotal,
     Likes: metaSummary.likes, Comments: metaSummary.comments, Shares: metaSummary.shares,
     Saves: metaSummary.saves, 'New Follows': metaSummary.follows, 'Avg ER%': metaSummary.avgER
-  }];
+  };
+  ACCOUNT_FIELDS.forEach(([id, label]) => { if (accountKPIs[id] !== undefined && accountKPIs[id] !== '') summaryRow[label] = parseFloat(accountKPIs[id]); });
+  const summary = [summaryRow];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Ringkasan');
 
   const content = allContent.map((p, i) => ({
@@ -1282,7 +1327,8 @@ async function submitToSheets() {
 function resetApp() {
   parsedData = null; parsedStories = null; storyERCalc = null;
   metaSummary = {}; manualKPIs = {};
-  allContent = []; brandPicks = new Set();
+  allContent = []; brandPicks = new Set(); accountKPIs = {};
+  ACCOUNT_FIELDS.forEach(([id]) => { const el = document.getElementById(id); if (el) el.value = ''; });
   const bp = document.getElementById('btn-submit-picks');
   if (bp) { bp.disabled = false; bp.textContent = '⭐ Submit Pilihan Brand ke Board'; }
   document.getElementById('report').style.display       = 'none';
