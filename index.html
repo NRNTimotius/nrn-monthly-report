@@ -345,15 +345,6 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
     </div>
     <div id="file-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
 
-    <!-- Upload Stories -->
-    <div class="stories-zone" id="stories-zone">
-      <div class="icon">📖</div>
-      <p><strong>Upload File Stories Meta</strong> <small style="color:#6B7280;">(Opsional)</small><br>
-        <small>CSV/XLSX Stories dari Meta Business Suite — Story ER% akan dihitung otomatis</small></p>
-      <input type="file" id="stories-input" accept=".csv,.xlsx,.xls" style="display:none">
-    </div>
-    <div id="stories-status" style="font-size:13px;color:#16A34A;text-align:center;margin-bottom:12px;display:none;font-weight:700;"></div>
-
     <hr class="divider">
 
     <!-- Insight Akun (manual, dari Meta Insights level akun) -->
@@ -363,6 +354,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
         Angka absolut level akun dari Meta Business Suite → Insights. Opsional, tapi dianjurkan untuk laporan lengkap &amp; audit.
       </p>
       <div class="brand-kpi-grid">
+        <div class="kpi-input-item"><label>Reach Story</label><input type="number" id="acc_story_reach" min="0" placeholder="cth: 5000"></div>
         <div class="kpi-input-item"><label>Content Interactions</label><input type="number" id="acc_content_interactions" min="0" placeholder="cth: 916"></div>
         <div class="kpi-input-item"><label>Link Clicks</label><input type="number" id="acc_link_clicks" min="0" placeholder="cth: 0"></div>
         <div class="kpi-input-item"><label>Profile Visits</label><input type="number" id="acc_profile_visits" min="0" placeholder="cth: 1400"></div>
@@ -423,7 +415,6 @@ body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(
       </div>
       <div class="metric-row">
         <div class="metric-mini"><div class="ml">Reach Post</div><div class="mv" id="m-reach-post">—</div></div>
-        <div class="metric-mini"><div class="ml">Reach Story</div><div class="mv" id="m-reach-story">—</div></div>
         <div class="metric-mini"><div class="ml">Comments</div><div class="mv" id="m-comments">—</div></div>
         <div class="metric-mini"><div class="ml">Shares</div><div class="mv" id="m-shares">—</div></div>
         <div class="metric-mini"><div class="ml">Saves</div><div class="mv" id="m-saves">—</div></div>
@@ -541,7 +532,7 @@ const BRAND_KPIS = {
     top3Sub:   'Post dengan engagement & community signals terbaik',
     inputs: [
       { id: 'kpi_story_er',  label: 'Story Engagement Rate',   type: 'number', step: '0.01',
-        hint: 'Upload file Stories di atas untuk <strong>otomatis</strong>, atau isi manual dari Meta Insights → Stories. <strong>Angka %, contoh: 4.1</strong>' },
+        hint: 'Isi manual dari Meta Insights → Stories. <strong>Angka %, contoh: 4.1</strong>' },
       { id: 'kpi_dm_conv',   label: 'DM Conversations (Meaningful)', type: 'number',
         hint: 'Jumlah DM yang ada respons/intent nyata. <strong>Angka absolut, bukan %.</strong>' },
       { id: 'kpi_community', label: 'Community Signals (Mention + Repost Organik)', type: 'number',
@@ -561,14 +552,11 @@ const BRAND_KPIS = {
     top3Label: '🏆 Top 3 Posts — Engagement Rate Tertinggi',
     top3Sub:   'Konten terbaik berdasarkan ER',
     inputs: [
-      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
-        hint: 'Meta Business Suite → Insights → Account → Profile Visits. <strong>Angka absolut.</strong>' },
       { id: 'kpi_dm_inquiry',     label: 'Inquiry via DM', type: 'number',
         hint: 'Jumlah DM masuk yang terkait produk/order. <strong>Angka absolut, bukan %.</strong>' },
     ],
     dashboard: [
       { label: 'Reach Total',     source: 'meta',   metaKey: 'reach' },
-      { label: 'Profile Visits',  source: 'manual', inputId: 'kpi_profile_visits' },
       { label: 'Follower Growth', source: 'meta',   metaKey: 'follows' },
       { label: 'Inquiry via DM',  source: 'manual', inputId: 'kpi_dm_inquiry' },
       { label: 'Engagement Rate', source: 'meta',   metaKey: 'avgER', fmt: 'percent' },
@@ -580,20 +568,15 @@ const BRAND_KPIS = {
     top3Label: '🏆 Top 3 Posts — Saves & Inquiries',
     top3Sub:   'Post dengan saves & potensi konversi tertinggi',
     inputs: [
-      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
-        hint: 'Meta Insights → Profile Activity. <strong>Angka absolut.</strong>' },
       { id: 'kpi_dm_inquiry',     label: 'DM Inquiries', type: 'number',
         hint: 'DM masuk terkait produk/pesanan. <strong>Angka absolut.</strong>' },
-      { id: 'kpi_link_clicks',    label: 'Link Clicks (Bio)', type: 'number',
-        hint: 'Meta Insights → Bio Link. Atau dari Linktree/analytics bio. <strong>Angka absolut, bukan %.</strong>' },
     ],
     dashboard: [
       { label: 'Reach Total',       source: 'meta',   metaKey: 'reach' },
-      { label: 'Profile Visits',    source: 'manual', inputId: 'kpi_profile_visits' },
       { label: 'Follower Growth',   source: 'meta',   metaKey: 'follows' },
       { label: 'DM Inquiries',      source: 'manual', inputId: 'kpi_dm_inquiry' },
       { label: 'Save Rate per Post',source: 'calc',   calc: d => d.posts > 0 ? (d.saves / d.posts).toFixed(2) : '—' },
-      { label: 'Link Clicks (Bio)', source: 'manual', inputId: 'kpi_link_clicks' },
+      { label: 'Total Saves',       source: 'meta',   metaKey: 'saves' },
     ],
     momKeys: ['reach','follows','saves','avgER'],
   },
@@ -601,10 +584,6 @@ const BRAND_KPIS = {
     top3Label: '🏆 Top Performing Product Posts',
     top3Sub:   'Post produk dengan performa terbaik bulan ini',
     inputs: [
-      { id: 'kpi_profile_visits', label: 'Profile Visits', type: 'number',
-        hint: 'Meta Insights → Profile Activity. <strong>Angka absolut.</strong>' },
-      { id: 'kpi_link_clicks',    label: 'Link in Bio Clicks', type: 'number',
-        hint: 'Meta Insights atau Linktree. <strong>Angka absolut.</strong>' },
       { id: 'kpi_story_clicks',   label: 'Story Swipe Ups / Link Clicks', type: 'number',
         hint: 'Klik ke e-commerce dari Stories. <strong>Angka absolut.</strong>' },
       { id: 'kpi_top_product',    label: 'Top Performing Product Post', type: 'text',
@@ -614,9 +593,7 @@ const BRAND_KPIS = {
     ],
     dashboard: [
       { label: 'Reach Total',                   source: 'meta',   metaKey: 'reach' },
-      { label: 'Profile Visits',                source: 'manual', inputId: 'kpi_profile_visits' },
       { label: 'Follower Growth',               source: 'meta',   metaKey: 'follows' },
-      { label: 'Link in Bio Clicks',            source: 'manual', inputId: 'kpi_link_clicks' },
       { label: 'Story Swipe Ups',               source: 'manual', inputId: 'kpi_story_clicks' },
       { label: 'Top Performing Product Post',   source: 'manual', inputId: 'kpi_top_product', fmt: 'text' },
       { label: 'Conversion Attribution',        source: 'manual', inputId: 'kpi_conversion' },
@@ -660,6 +637,7 @@ let allContent    = [];   // semua konten periode ini (urut ER desc)
 let brandPicks    = new Set(); // index allContent yang ditandai brand
 let accountKPIs   = {};   // insight akun manual
 const ACCOUNT_FIELDS = [
+  ['acc_story_reach',          'Reach Story'],
   ['acc_content_interactions', 'Content Interactions'],
   ['acc_link_clicks',          'Link Clicks'],
   ['acc_profile_visits',       'Profile Visits'],
@@ -680,32 +658,16 @@ function onBrandChange() {
   if (!brand || !BRAND_KPIS[brand]) { wrap.style.display = 'none'; checkReady(); return; }
 
   label.textContent = brand;
-  cont.innerHTML = BRAND_KPIS[brand].inputs.map(inp => {
-    const isStoryER = inp.id === 'kpi_story_er';
-    return `
+  cont.innerHTML = BRAND_KPIS[brand].inputs.map(inp => `
     <div class="kpi-input-item">
-      <label for="${inp.id}">${inp.label}${isStoryER ? '<span class="stories-auto-badge" id="story-er-auto-badge" style="display:none;">AUTO dari Stories</span>' : ''}</label>
+      <label for="${inp.id}">${inp.label}</label>
       <input type="${inp.type}" id="${inp.id}"
         ${inp.step ? 'step="' + inp.step + '"' : ''}
-        ${inp.type === 'number' && !isStoryER ? 'min="0"' : ''}
-        placeholder="${isStoryER ? 'Upload file Stories untuk auto-hitung, atau isi manual...' : inp.type === 'number' ? 'Angka absolut...' : 'Isi di sini...'}"
+        ${inp.type === 'number' ? 'min="0"' : ''}
+        placeholder="${inp.type === 'number' ? 'Angka absolut...' : 'Isi di sini...'}"
       >
       <div class="kpi-input-hint">💡 ${inp.hint}</div>
-    </div>`;
-  }).join('');
-
-  // Re-apply auto-fill if stories already uploaded
-  if (storyERCalc !== null) {
-    const el = document.getElementById('kpi_story_er');
-    if (el) {
-      el.value = (storyERCalc * 100).toFixed(2);
-      el.readOnly = true;
-      el.style.background = '#F0FDF4';
-      el.style.borderColor = '#16A34A';
-      const badge = document.getElementById('story-er-auto-badge');
-      if (badge) badge.style.display = 'inline';
-    }
-  }
+    </div>`).join('');
 
   wrap.style.display = 'block';
   checkReady();
@@ -903,8 +865,9 @@ function generateReport() {
     avgER:    (parsedData.reduce((s, r) => s + calcER(r), 0) / parsedData.length).toFixed(2),
   };
   // Reach post vs story (metaSummary.reach tetap = reach post, dipakai MoM & submit)
+  // Reach Story = input manual di Insight Akun (upload Stories sudah dihapus).
   metaSummary.reachPost  = metaSummary.reach;
-  metaSummary.storyReach = (parsedStories || []).reduce((s, r) => s + (r.reach || 0), 0);
+  metaSummary.storyReach = parseFloat((document.getElementById('acc_story_reach') || {}).value) || 0;
   metaSummary.reachTotal = metaSummary.reachPost + metaSummary.storyReach;
 
   // Date range
@@ -934,7 +897,6 @@ function generateReport() {
   document.getElementById('m-views').textContent    = fmt(metaSummary.views);
   document.getElementById('m-reach').textContent    = fmt(metaSummary.reachTotal);
   document.getElementById('m-reach-post').textContent  = fmt(metaSummary.reachPost);
-  document.getElementById('m-reach-story').textContent = fmt(metaSummary.storyReach);
   document.getElementById('m-er').textContent       = metaSummary.avgER + '%';
   document.getElementById('m-likes').textContent    = fmt(metaSummary.likes);
   document.getElementById('m-follows').textContent  = fmt(metaSummary.follows);
@@ -1334,9 +1296,7 @@ function resetApp() {
   document.getElementById('report').style.display       = 'none';
   document.getElementById('setup-screen').style.display = 'flex';
   document.getElementById('file-input').value    = '';
-  document.getElementById('stories-input').value = '';
   document.getElementById('file-status').style.display    = 'none';
-  document.getElementById('stories-status').style.display = 'none';
   document.getElementById('submit-btn').classList.remove('visible');
   document.getElementById('brand-kpi-inputs').style.display = 'none';
   document.getElementById('sel-brand').value = '';
@@ -1350,7 +1310,6 @@ function resetApp() {
 //  EVENTS
 // ══════════════════════════════════════════════════════════
 document.getElementById('file-input').addEventListener('change', e => { if (e.target.files.length) handleFiles(e.target.files); });
-document.getElementById('stories-input').addEventListener('change', e => { if (e.target.files[0]) handleStoriesFile(e.target.files[0]); });
 document.getElementById('sel-month').addEventListener('change', checkReady);
 
 const dz = document.getElementById('drop-zone');
@@ -1358,12 +1317,6 @@ dz.addEventListener('click',    () => document.getElementById('file-input').clic
 dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
 dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
-
-const sz = document.getElementById('stories-zone');
-sz.addEventListener('click',    () => document.getElementById('stories-input').click());
-sz.addEventListener('dragover',  e => { e.preventDefault(); sz.classList.add('drag'); });
-sz.addEventListener('dragleave', () => sz.classList.remove('drag'));
-sz.addEventListener('drop', e => { e.preventDefault(); sz.classList.remove('drag'); if (e.dataTransfer.files[0]) handleStoriesFile(e.dataTransfer.files[0]); });
 
 const now = new Date();
 document.getElementById('sel-month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
